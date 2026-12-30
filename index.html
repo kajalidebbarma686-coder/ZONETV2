@@ -1,1 +1,330 @@
 
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Zoom TV</title>
+  <meta name="application-name" content="Zoom TV">
+  <meta name="apple-mobile-web-app-title" content="Zoom TV">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#262626">
+
+  <link id="appIcon" rel="icon" type="image/png">
+  <link id="appleIcon" rel="apple-touch-icon">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; user-select: none; -webkit-user-select: none; }
+    body {
+      background-color: #262626;
+      color: #fff;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 60px 20px 35px;
+      overflow: hidden;
+    }
+
+    /* Wooden Frame Image Box */
+    .frame-box {
+      width: 150px;
+      height: 110px;
+      background-color: #ffeb00;
+      border: 8px solid #6b4423;
+      box-shadow: inset 0 0 10px rgba(0,0,0,0.6), 0 8px 20px rgba(0,0,0,0.6);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      transition: border-color 0.3s ease;
+    }
+    .frame-box.sent-flash {
+      border-color: #00e676;
+    }
+    .frame-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Center Large Colored X Y Z */
+    .xyz-row {
+      display: flex;
+      justify-content: center;
+      gap: 50px;
+      width: 100%;
+    }
+    .letter {
+      font-size: 58px;
+      font-weight: bold;
+      font-family: Georgia, serif;
+      line-height: 1;
+      transition: transform 0.2s ease;
+    }
+    .x-c { color: #f44336; }
+    .y-c { color: #2196f3; }
+    .z-c { color: #009688; }
+    .active-axis {
+      transform: scale(1.22);
+    }
+
+    /* Bottom Circular Connect Button */
+    .refresh-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid #3a3a3a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+    }
+    .refresh-btn.connected {
+      border-color: #00e676;
+    }
+    .refresh-btn:active {
+      transform: scale(0.92);
+    }
+    .refresh-btn svg {
+      width: 42px;
+      height: 42px;
+    }
+
+    /* Secret 10-Tap Hide & Seek Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 999;
+      justify-content: center;
+      align-items: center;
+      padding: 15px;
+    }
+    .modal-box {
+      background: #2e2e2e;
+      border-radius: 14px;
+      padding: 18px;
+      width: 100%;
+      max-width: 380px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border: 1px solid #555;
+    }
+    .modal-box h3 {
+      color: #ffeb00;
+      margin-bottom: 12px;
+      text-align: center;
+      font-size: 18px;
+    }
+    .sec-title {
+      font-size: 13px;
+      color: #00e676;
+      margin: 12px 0 6px;
+      font-weight: bold;
+    }
+    .input-group {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #555;
+      background: #1c1c1c;
+      color: #fff;
+      font-size: 14px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .eye-btn {
+      background: #444;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0 12px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .img-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #222;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+    .img-row span {
+      font-size: 13px;
+    }
+    .img-row input[type="file"] {
+      width: 170px;
+      font-size: 11px;
+      color: #ccc;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    .save-btn {
+      flex: 1;
+      background: #009688;
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .close-btn {
+      flex: 1;
+      background: #555;
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body onclick="handleScreenTap(event)">
+
+  <!-- Upper Center Framed Image -->
+  <div class="frame-box" id="frameBox"></div>
+
+  <!-- Center Colored X Y Z -->
+  <div class="xyz-row">
+    <div class="letter x-c" id="letX">X</div>
+    <div class="letter y-c" id="letY">Y</div>
+    <div class="letter z-c" id="letZ">Z</div>
+  </div>
+
+  <!-- Bottom Circular Connect Button -->
+  <button class="refresh-btn" id="connBtn" onclick="connectBLE(event)">
+    <svg viewBox="0 0 48 48">
+      <path d="M12,24 A12,12 0 0,1 33,15" fill="none" stroke="#1e88e5" stroke-width="4.5" stroke-linecap="round"/>
+      <polygon points="36,18 35,10 28,16" fill="#1e88e5"/>
+      <path d="M36,24 A12,12 0 0,1 15,33" fill="none" stroke="#1e88e5" stroke-width="4.5" stroke-linecap="round"/>
+      <polygon points="12,30 13,38 20,32" fill="#1e88e5"/>
+    </svg>
+  </button>
+
+  <!-- Secret 10-Tap Hide & Seek Modal -->
+  <div class="modal" id="secretModal" onclick="event.stopPropagation()">
+    <div class="modal-box">
+      <h3>Zoom TV - Secret Setup</h3>
+
+      <div class="sec-title">1. Firebase Link Setup</div>
+      <div class="input-group">
+        <input type="password" id="fbUrl" placeholder="Firebase Realtime DB URL">
+        <button class="eye-btn" onclick="toggleHide('fbUrl')">Show/Hide</button>
+      </div>
+      <div class="input-group">
+        <input type="password" id="fbRoom" placeholder="Secret Room Code (e.g. box1)">
+        <button class="eye-btn" onclick="toggleHide('fbRoom')">Show/Hide</button>
+      </div>
+
+      <div class="sec-title">2. XYZ 6-Side Images Chunein</div>
+      <div class="img-row"><span>Side 1 (+X):</span><input type="file" accept="image/*" onchange="saveImg(event, 'Side 1')"></div>
+      <div class="img-row"><span>Side 2 (-X):</span><input type="file" accept="image/*" onchange="saveImg(event, 'Side 2')"></div>
+      <div class="img-row"><span>Side 3 (+Y):</span><input type="file" accept="image/*" onchange="saveImg(event, 'Side 3')"></div>
+      <div class="img-row"><span>Side 4 (-Y):</span><input type="file" accept="image/*" onchange="saveImg(event, 'Side 4')"></div>
+      <div class="img-row"><span>Side 5 (+Z):</span><input type="file" accept="image/*" onchange="saveImg(event, 'Side 5')"></div>
+      <div class="img-row"><span>Side 6 (-Z):</span><input type="file" accept="image/*" onchange="saveImg(event, 'Side 6')"></div>
+
+      <div class="btn-row">
+        <button class="save-btn" onclick="saveSettings()">Save Karein</button>
+        <button class="close-btn" onclick="closeSecret()">Hide Karein</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const UART_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const UART_TX_CHAR = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+
+    function createAppIcon() {
+      const c = document.createElement("canvas");
+      c.width = 192;
+      c.height = 192;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = "#1c1c1c";
+      ctx.fillRect(0, 0, 192, 192);
+
+      ctx.fillStyle = "#ffeb00";
+      ctx.fillRect(28, 36, 136, 92);
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = "#8d5524";
+      ctx.strokeRect(28, 36, 136, 92);
+
+      ctx.fillStyle = "#e53935";
+      ctx.beginPath();
+      ctx.moveTo(82, 62);
+      ctx.lineTo(118, 82);
+      ctx.lineTo(82, 102);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("ZOOM TV", 96, 164);
+
+      const iconUrl = c.toDataURL("image/png");
+      document.getElementById("appIcon").href = iconUrl;
+      document.getElementById("appleIcon").href = iconUrl;
+    }
+
+    const defaultFlagSVG = `<svg width="110" height="80" viewBox="0 0 110 80">
+      <path d="M22,22 Q38,12 52,26 L44,54 Q30,42 16,52 Z" fill="#e53935" stroke="#111" stroke-width="3.5"/>
+      <path d="M88,22 Q72,12 58,26 L66,54 Q80,42 94,52 Z" fill="#e53935" stroke="#111" stroke-width="3.5"/>
+      <line x1="65" y1="15" x2="25" y2="70" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+      <line x1="45" y1="15" x2="85" y2="70" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="65" cy="15" r="4.5" fill="#111"/><circle cx="45" cy="15" r="4.5" fill="#111"/>
+      <polygon points="55,10 50,20 60,20" fill="#e53935"/><polygon points="55,65 49,54 61,54" fill="#e53935"/>
+    </svg>`;
+
+    let tapCount = 0;
+    let tapResetTimer = null;
+
+    function handleScreenTap(e) {
+      if (e.target.closest("#connBtn") || e.target.closest("#secretModal")) return;
+      tapCount++;
+      clearTimeout(tapResetTimer);
+      tapResetTimer = setTimeout(() => { tapCount = 0; }, 2500);
+
+      if (tapCount >= 10) {
+        tapCount = 0;
+        openSecret();
+      }
+    }
+
+    function openSecret() {
+      document.getElementById("fbUrl").value = localStorage.getItem("fbUrl") || "";
+      document.getElementById("fbRoom").value = localStorage.getItem("fbRoom") || "";
+      document.getElementById("secretModal").style.display = "flex";
+    }
+
+    function closeSecret() {
+      document.getElementById("fbUrl").type = "password";
+      document.getElementById("fbRoom").type = "password";
+      document.getElementById("secretModal").style.display = "none";
+    }
+
+    function toggleHide(id) {
+      const el = document.getElementById(id);
+      el.type = (el.type === "password") ? "text" : "password";
+    }
+
+    function saveSettings() {
+      const rawUrl = document.getElementById("fbUrl").value.trim().replace(/\/+$/, "");
+
